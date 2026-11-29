@@ -42,6 +42,7 @@ bin/rails routes                        # list all routes
 bin/rails db:migrate                    # run pending migrations
 bin/rails db:rollback                   # undo last migration
 bin/rails db:seed                       # demo data: same Faker-generated users/books/readings/audit logs as community_bookshelf
+bin/rails db:seed:verify_rerun          # re-seed; fails if any table changes (community_bookshelf#251)
 
 bin/rubocop                             # lint (StandardRB via standard + standard-rails)
 bin/rubocop -a                          # auto-correct safe offenses

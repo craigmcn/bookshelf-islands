@@ -351,6 +351,16 @@ class ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a reading delete whose audit entry fails to save is rolled back" do
+    AuditLog.define_singleton_method(:create!) { |*| raise ActiveRecord::RecordInvalid }
+    sign_in_as users(:moderator)
+    delete reading_url(@reading), as: :json
+    assert_response :unprocessable_content
+    assert_nil @reading.reload.deleted_at
+  ensure
+    AuditLog.singleton_class.remove_method(:create!)
+  end
+
   test "noscript shelf distinguishes an empty shelf from a filter with no matches" do
     sign_in_as users(:admin) # no readings of their own
     get readings_url

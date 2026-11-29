@@ -48,4 +48,14 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_not users(:member).reload.admin?
   end
+
+  test "a role change whose audit entry fails to save is rolled back" do
+    AuditLog.define_singleton_method(:create!) { |*| raise ActiveRecord::RecordInvalid }
+    sign_in_as users(:admin)
+    patch admin_user_url(users(:member)), params: {user: {role_ids: [roles(:moderator).id]}}
+    assert_response :unprocessable_content
+    assert_not users(:member).reload.moderator?
+  ensure
+    AuditLog.singleton_class.remove_method(:create!)
+  end
 end

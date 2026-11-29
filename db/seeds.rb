@@ -4,8 +4,10 @@ require "zlib"
 
 # Fixed seed so every run generates the same names/emails/titles in the same
 # order — otherwise `find_or_create_by!` below would treat each rerun's fresh
-# random data as new rows instead of matching what's already there.
+# random data as new rows instead of matching what's already there. Faker's `unique`
+# remembers values across loads in one process, so clear it too.
 Faker::Config.random = Random.new(20_260_906)
+Faker::UniqueGenerator.clear
 
 TARGET_USER_COUNT = 110
 TARGET_BOOK_COUNT = 320
@@ -263,7 +265,7 @@ all_users.each do |user|
 
   sample_books.each do |book|
     # Unscoped, so a re-run finds the readings the last run soft-deleted
-    # instead of making new ones (#251).
+    # instead of making new ones (community_bookshelf#251).
     reading = Reading.unscoped.find_or_create_by!(user: user, book: book) do |r|
       r.status = "want_to_read"
     end
