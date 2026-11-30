@@ -39,8 +39,10 @@ class ReadingsController < ApplicationController
       @filters_applied = true
     end
 
-    if params[:tag].present?
-      @tag = Tag.genre.find_by(name: params[:tag].to_s.strip.downcase)
+    # Only a string tag is a filter (and echoed back), as on the catalog (community_bookshelf#257).
+    @tag_query = params[:tag].strip if params[:tag].is_a?(String)
+    if @tag_query.present?
+      @tag = Tag.genre.find_by(name: @tag_query.downcase)
       @readings = @tag ? @readings.merge(Book.joins(:tags).where(tags: {id: @tag.id})) : @readings.none
       @filters_applied = true
     end

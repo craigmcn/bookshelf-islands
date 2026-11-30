@@ -43,6 +43,17 @@ class BooksControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=q][value]", count: 0
   end
 
+  # adapted from community_bookshelf test/controllers/books_controller_test.rb (community_bookshelf#257)
+  test "catalog ignores a hash tag param instead of echoing it" do
+    get books_url(tag: {k: "x"}, format: :json)
+    assert_response :success
+    assert_equal Book.count, JSON.parse(response.body)["books"].size # unfiltered, not "no books tagged ..."
+
+    get books_url(tag: {k: "x"})
+    assert_response :success
+    assert_select "[data-catalog-browser-tag-value=?]", ""
+  end
+
   test "catalog renders when sort is a hash" do
     get books_url(sort: {k: "x"}) # the genre chips render with the fixtures, so the link helpers run
     assert_response :success
@@ -333,6 +344,9 @@ class BooksControllerTest < ActionDispatch::IntegrationTest
 
   test "catalog hands the island an unknown tag so it stays applied and clearable" do
     get books_url(tag: "no-such-tag")
+    assert_select "[data-catalog-browser-tag-value=?]", "no-such-tag"
+
+    get books_url(tag: "  no-such-tag  ") # echoed trimmed, as the server filtered on it
     assert_select "[data-catalog-browser-tag-value=?]", "no-such-tag"
   end
 end
