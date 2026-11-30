@@ -41,7 +41,7 @@ bin/rails test:system                   # Capybara system tests
 bin/rails routes                        # list all routes
 bin/rails db:migrate                    # run pending migrations
 bin/rails db:rollback                   # undo last migration
-bin/rails db:seed                       # demo data: same Faker-generated users/books/readings/audit logs as community_bookshelf
+bin/rails db:seed                       # roles; demo data only in development/test (community_bookshelf#250). Same Faker-generated users/books/readings/audit logs as community_bookshelf
 bin/rails db:seed:verify_rerun          # re-seed; fails if any table changes (community_bookshelf#251)
 
 bin/rubocop                             # lint (StandardRB via standard + standard-rails)
@@ -179,6 +179,17 @@ Ported from community_bookshelf#119 (#76). `AuditLog` (`actor` → `User`, polym
 - `current_user` is always available (nil if signed out)
 - Test helper: `sign_in_as(user)` (defined in test_helper.rb)
 - Test fixture password: `"correct-horse-shelf"` (all fixture users)
+- `remember_token` cookie: `secure_cookie = force_ssl` and `same_site = :lax` in `config/initializers/clearance.rb`, matching the Rails session cookie (community_bookshelf#249). It's still unsigned, with Clearance's 1-year expiry. Fixture users have no `remember_token`, because fixtures skip callbacks, so a test that needs the cookie calls `reset_remember_token!` first.
+- Seeds: outside development and test, `db/seeds.rb` creates only the roles and returns (community_bookshelf#250), because `db:prepare` seeds a newly created production database and the demo accounts' password is in source. `test/db/seeds_test.rb` pins this.
+
+### Sign-in and password-reset throttles
+`config/initializers/rack_attack.rb` (ported from community_bookshelf#248) throttles `POST /session` per IP (10/min) and per normalized email (5/min). It throttles `POST /passwords` per IP (5/min) and per email (3 per 15 min, since each request sends mail). A throttled request gets `public/429.html`.
+- `route_path` drops any `.format` suffix before matching, so `/session.html` counts too.
+- The email is read with Rails' own merged parameters (a query-string value beats the body), from the field the controller uses (`session[email]`, `password[email]`). It's normalized with Clearance's `User.normalize_email`, so spacing variants share a bucket.
+- Per-email limits are a deliberate trade-off: anyone can briefly lock a known address out, which is accepted at these short windows.
+- The reference's `/api/` throttles, `/api/v1/session` scope and JSON 429 are left out until there's an API here (#70).
+- Test env's `:null_store` cache means no throttle fires in tests or e2e. `test/integration/sign_in_throttle_test.rb` swaps in a `MemoryStore` to exercise them.
+- Development's `:memory_store` means the throttles are live there: 10 bad sign-ins a minute from localhost get a 429. The counts live in the server process, so restart `bin/dev` or wait out the window to reset them.
 
 ### Pundit
 - `ApplicationController` includes `Pundit::Authorization` and calls `verify_authorized`
