@@ -60,6 +60,18 @@ class ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-shelf-browser-rating-value=?]", ""
   end
 
+  # adapted from community_bookshelf#257's catalog fix: the shelf takes the same tag param
+  test "shelf ignores a hash tag param instead of echoing it" do
+    sign_in_as users(:member)
+    get readings_url(tag: {k: "x"}, format: :json)
+    assert_response :success
+    assert_equal [@reading.id], JSON.parse(response.body)["readings"].pluck("id")
+
+    get readings_url(tag: {k: "x"})
+    assert_select "[data-shelf-browser-tag-value=?]", ""
+    assert_select "noscript", text: /No readings match those filters\./, count: 0
+  end
+
   test "shelf echoes only a valid status and rating" do
     sign_in_as users(:member)
     get readings_url(status: ["finished"], rating: "four")
