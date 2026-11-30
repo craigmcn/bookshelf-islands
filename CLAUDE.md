@@ -189,6 +189,7 @@ Ported from community_bookshelf#119 (#76). `AuditLog` (`actor` → `User`, polym
 - Per-email limits are a deliberate trade-off: anyone can briefly lock a known address out, which is accepted at these short windows.
 - The reference's `/api/` throttles, `/api/v1/session` scope and JSON 429 are left out until there's an API here (#70).
 - Test env's `:null_store` cache means no throttle fires in tests or e2e. `test/integration/sign_in_throttle_test.rb` swaps in a `MemoryStore` to exercise them.
+- Development's `:memory_store` means the throttles are live there: 10 bad sign-ins a minute from localhost get a 429. The counts live in the server process, so restart `bin/dev` or wait out the window to reset them.
 
 ### Pundit
 - `ApplicationController` includes `Pundit::Authorization` and calls `verify_authorized`
