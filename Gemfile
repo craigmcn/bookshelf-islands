@@ -37,6 +37,9 @@ gem "faraday"
 # Pagination
 gem "pagy", "~> 43.8"
 
+# Throttles sign-in and password-reset requests (ported from community_bookshelf)
+gem "rack-attack"
+
 # Month-bucketed queries for stats charts (User#books_finished_by_month etc.)
 gem "groupdate"
 # Server-rendered chart helpers (pie_chart/column_chart/line_chart), paired
