@@ -37,8 +37,11 @@ class OpenLibraryService
 
     conn = Faraday.new(url: BASE_URL)
     response = conn.get("#{key}.json")
+    # As in search: an error reply isn't the work, and a list or bare value isn't one either, and
+    # reading "description" from one raises (community_bookshelf#285).
+    return {} unless response.success?
+
     data = JSON.parse(response.body)
-    # A list or bare value isn't a work, and reading "description" from one raises (community_bookshelf#285).
     return {} unless data.is_a?(Hash)
 
     description = data["description"]
