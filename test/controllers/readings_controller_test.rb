@@ -72,6 +72,15 @@ class ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "noscript", text: /No readings match those filters\./, count: 0
   end
 
+  test "shelf hands the island an unknown tag, trimmed, so it stays applied and clearable" do
+    sign_in_as users(:member)
+    get readings_url(tag: "no-such-tag")
+    assert_select "[data-shelf-browser-tag-value=?]", "no-such-tag"
+
+    get readings_url(tag: "  no-such-tag  ")
+    assert_select "[data-shelf-browser-tag-value=?]", "no-such-tag"
+  end
+
   test "shelf echoes only a valid status and rating" do
     sign_in_as users(:member)
     get readings_url(status: ["finished"], rating: "four")
