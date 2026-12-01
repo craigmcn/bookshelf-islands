@@ -10,10 +10,16 @@ class OpenLibraryService
 
     conn = Faraday.new(url: BASE_URL)
     response = conn.get("/search.json", {q: query, limit: 10, fields: "title,author_name,cover_i,key"})
-    data = JSON.parse(response.body)
+    # ported from community_bookshelf (community_bookshelf#269): Faraday doesn't raise on an error
+    # status, and a rate-limited or broken reply isn't our JSON.
+    return [] unless response.success?
 
-    data["docs"].filter_map do |doc|
-      next if doc["title"].blank?
+    data = JSON.parse(response.body)
+    docs = data["docs"] if data.is_a?(Hash)
+    return [] unless docs.is_a?(Array)
+
+    docs.filter_map do |doc|
+      next unless doc.is_a?(Hash) && doc["title"].present?
 
       {
         title: doc["title"],
@@ -22,7 +28,7 @@ class OpenLibraryService
         open_library_key: doc["key"]
       }
     end
-  rescue Faraday::Error
+  rescue Faraday::Error, JSON::ParserError
     []
   end
 
@@ -31,7 +37,12 @@ class OpenLibraryService
 
     conn = Faraday.new(url: BASE_URL)
     response = conn.get("#{key}.json")
+    # As in search: an error reply isn't the work, and a list or bare value isn't one either, and
+    # reading "description" from one raises (community_bookshelf#285).
+    return {} unless response.success?
+
     data = JSON.parse(response.body)
+    return {} unless data.is_a?(Hash)
 
     description = data["description"]
     description = description["value"] if description.is_a?(Hash)
