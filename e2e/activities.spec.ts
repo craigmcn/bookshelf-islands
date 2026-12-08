@@ -19,7 +19,9 @@ test.describe("Activity feed", () => {
     await page.getByRole("link", { name: users.moderator.email }).click(); // moderator's row in Community Readings
     await expect(page).toHaveURL(/\/users\/\d+$/);
     const moderatorProfileUrl = page.url();
-    await page.getByRole("button", { name: "Follow" }).click();
+    await page.getByRole("button", { name: "Follow", exact: true }).click();
+    // wait for the follow to land: navigating away mid-submit can abort the POST
+    await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
 
     await page.goto("/feed");
     await expect(page.getByRole("link", { name: users.moderator.email })).toBeVisible();
@@ -28,9 +30,11 @@ test.describe("Activity feed", () => {
     // revert the follow and the created reading so the fixture users stay stable for other specs/runs
     await page.goto(moderatorProfileUrl);
     await page.getByRole("button", { name: "Following" }).click();
+    await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
 
     await moderatorPage.goto(moderatorReadingUrl);
     moderatorPage.once("dialog", (dialog) => dialog.accept());
     await moderatorPage.getByRole("button", { name: "Delete" }).click();
+    await expect(moderatorPage.getByText("Reading was removed.")).toBeVisible();
   });
 });
