@@ -35,7 +35,7 @@ gem "pundit"
 gem "faraday"
 
 # Pagination
-gem "pagy", "~> 43.8"
+gem "pagy", "~> 43.9"
 
 # Throttles sign-in and password-reset requests (ported from community_bookshelf)
 gem "rack-attack"
